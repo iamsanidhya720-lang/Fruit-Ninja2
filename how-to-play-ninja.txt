@@ -1,0 +1,65 @@
+Step 1: Create the Main HTML File
+
+Open a text editor (Notepad, VS Code, Sublime Text, etc.)
+Copy the entire HTML code from the artifact above
+Save the file as index.html
+
+
+Step 2: Create Your Game Assets Folder
+Create a folder structure like this:
+MyFruitNinjaGame/
+├── index.html
+├── fruit1.png
+├── fruit2.png
+├── fruit3.png
+├── fruit4.png
+├── bomb.png
+├── fruit1.mp3
+├── fruit2.mp3
+├── fruit3.mp3
+├── fruit4.mp3
+├── bomb.mp3
+├── background.mp3
+├── swoosh.mp3
+└── sad.mp3
+
+Step 3: Add Your Images (PNG files)
+You need 5 PNG images:
+
+fruit1.png - Your first fruit (e.g., watermelon)
+fruit2.png - Your second fruit (e.g., orange)
+fruit3.png - Your third fruit (e.g., banana)
+fruit4.png - Your fourth fruit (e.g., apple)
+bomb.png - Bomb image
+
+Tips for images:
+
+Use transparent background (PNG format)
+Recommended size: 200x200 pixels or larger
+Keep file sizes small for better performance
+
+
+Step 4: Add Your Sound Files (MP3 files)
+You need 8 MP3 audio files:
+
+fruit1.mp3 - Sound when fruit1 is cut (e.g., "splash")
+fruit2.mp3 - Sound when fruit2 is cut
+fruit3.mp3 - Sound when fruit3 is cut
+fruit4.mp3 - Sound when fruit4 is cut
+bomb.mp3 - Explosion sound when bomb is hit
+background.mp3 - Background music (looping)
+swoosh.mp3 - Blade swinging sound
+sad.mp3 - Game over sound
+
+Tips for audio:
+
+Keep sounds short (1-3 seconds for effects)
+Background music can be longer (loop-friendly)
+Use royalty-free sounds from sites like:
+
+Freesound.org
+Zapsplat.com
+Mixkit.co
+
+
+

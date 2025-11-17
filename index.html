@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fruit Ninja</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+        }
+
+        body {
+            font-family: 'Fredoka One', cursive;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="wood" patternUnits="userSpaceOnUse" width="100" height="100"><rect fill="%238B4513" width="100" height="100"/><path d="M0,10 Q25,15 50,10 T100,10" stroke="%235D3A1A" stroke-width="2" fill="none" opacity="0.3"/><path d="M0,30 Q25,25 50,30 T100,30" stroke="%235D3A1A" stroke-width="2" fill="none" opacity="0.3"/><path d="M0,50 Q25,55 50,50 T100,50" stroke="%235D3A1A" stroke-width="2" fill="none" opacity="0.3"/><path d="M0,70 Q25,65 50,70 T100,70" stroke="%235D3A1A" stroke-width="2" fill="none" opacity="0.3"/><path d="M0,90 Q25,95 50,90 T100,90" stroke="%235D3A1A" stroke-width="2" fill="none" opacity="0.3"/></pattern></defs><rect fill="url(%23wood)" width="100" height="100"/></svg>');
+            background-size: cover;
+            cursor: crosshair;
+            touch-action: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #gameOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #socialLinks {
+            position: fixed;
+            bottom: 1vh;
+            left: 1vw;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5vh;
+            pointer-events: all;
+            opacity: 0.4;
+            transition: opacity 0.3s;
+            z-index: 20;
+        }
+
+        #socialLinks:hover {
+            opacity: 0.85;
+        }
+
+        #socialLinks a {
+            color: #ffffff;
+            text-decoration: none;
+            font-size: clamp(10px, 1.5vw, 14px);
+            font-family: Arial, sans-serif;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.7);
+            transition: all 0.2s;
+            padding: 0.3vh 0.8vw;
+            background: rgba(0,0,0,0.4);
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        #socialLinks a:hover {
+            color: #FFD700;
+            transform: translateX(5px);
+            background: rgba(0,0,0,0.6);
+        }
+
+        #scoreDisplay {
+            position: fixed;
+            top: 2vh;
+            left: 2vw;
+            font-size: clamp(24px, 5vw, 48px);
+            color: #FFD700;
+            text-shadow: 0.3vw 0.3vw 0px #FF6B35, 0.5vw 0.5vw 1vw rgba(0,0,0,0.8);
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.1vw;
+            animation: pulse 2s ease-in-out infinite;
+            z-index: 15;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        #livesDisplay {
+            position: fixed;
+            top: 2vh;
+            right: 2vw;
+            font-size: clamp(20px, 4vw, 40px);
+            display: flex;
+            gap: 1vw;
+            z-index: 15;
+        }
+
+        .heart {
+            display: inline-block;
+            animation: heartBeat 1.5s ease-in-out infinite;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+        }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.1); }
+        }
+
+        #comboDisplay {
+            position: fixed;
+            top: 15vh;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(30px, 6vw, 60px);
+            color: #00ff00;
+            text-shadow: 0.2vw 0.2vw 0px #005500, 0.4vw 0.4vw 1vw rgba(0,255,0,0.8);
+            font-family: 'Bangers', cursive;
+            opacity: 0;
+            pointer-events: none;
+            animation: comboPopup 1s ease-out;
+            z-index: 15;
+        }
+
+        @keyframes comboPopup {
+            0% { opacity: 0; transform: translateX(-50%) scale(0) rotate(-10deg); }
+            50% { opacity: 1; transform: translateX(-50%) scale(1.3) rotate(5deg); }
+            100% { opacity: 0; transform: translateX(-50%) scale(1) rotate(0deg); }
+        }
+
+        #gameOver {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(255,0,0,0.95) 0%, rgba(139,0,0,0.95) 100%);
+            padding: 4vh 6vw;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            pointer-events: all;
+            border: 0.5vw solid #FFD700;
+            box-shadow: 0 2vh 6vh rgba(0,0,0,0.8), inset 0 0 3vh rgba(255,255,255,0.2);
+            animation: gameOverSlide 0.5s ease-out;
+            max-width: 90vw;
+            max-height: 90vh;
+            z-index: 100;
+        }
+
+        @keyframes gameOverSlide {
+            0% { transform: translate(-50%, -150%); }
+            100% { transform: translate(-50%, -50%); }
+        }
+
+        #gameOver h1 {
+            color: #FFD700;
+            font-size: clamp(36px, 8vw, 72px);
+            margin-bottom: 2vh;
+            text-shadow: 0.4vw 0.4vw 0px #8B0000, 0.6vw 0.6vw 2vh rgba(0,0,0,0.8);
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.2vw;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px) rotate(-2deg); }
+            75% { transform: translateX(10px) rotate(2deg); }
+        }
+
+        #gameOver p {
+            color: #fff;
+            font-size: clamp(20px, 4vw, 36px);
+            margin-bottom: 2vh;
+            text-shadow: 0.2vw 0.2vw 0.5vh rgba(0,0,0,0.8);
+        }
+
+        #gameOver .finalScore {
+            font-size: clamp(32px, 6vw, 56px);
+            color: #FFD700;
+            text-shadow: 0.3vw 0.3vw 0px #FF6B35, 0.5vw 0.5vw 1.5vh rgba(0,0,0,0.8);
+            display: block;
+            margin: 2vh 0;
+        }
+
+        #restartBtn {
+            background: linear-gradient(135deg, #00ff00 0%, #00cc00 100%);
+            color: #004400;
+            border: 0.4vw solid #FFD700;
+            padding: 2vh 5vw;
+            font-size: clamp(24px, 4vw, 36px);
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.15vw;
+            box-shadow: 0 0.8vh 2vh rgba(0,0,0,0.5);
+            text-shadow: 0.15vw 0.15vw 0.4vh rgba(255,255,255,0.5);
+        }
+
+        #restartBtn:hover {
+            transform: scale(1.1) rotate(-2deg);
+            box-shadow: 0 1.2vh 3vh rgba(0,255,0,0.6);
+        }
+
+        #restartBtn:active {
+            transform: scale(1.05);
+        }
+
+        #startScreen {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(30,60,114,0.98) 0%, rgba(126,34,206,0.98) 100%);
+            padding: 5vh 7vw;
+            border-radius: 30px;
+            text-align: center;
+            pointer-events: all;
+            border: 0.6vw solid #FFD700;
+            box-shadow: 0 3vh 8vh rgba(0,0,0,0.9), inset 0 0 5vh rgba(255,255,255,0.1);
+            animation: bounceIn 0.8s ease-out;
+            max-width: 90vw;
+            max-height: 90vh;
+            z-index: 100;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        #startScreen h1 {
+            color: #FFD700;
+            font-size: clamp(40px, 9vw, 80px);
+            margin-bottom: 2vh;
+            text-shadow: 0.5vw 0.5vw 0px #FF6B35, 0.7vw 0.7vw 2vh rgba(0,0,0,0.8);
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.3vw;
+            animation: titleFloat 3s ease-in-out infinite;
+            line-height: 1.2;
+        }
+
+        @keyframes titleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        #startScreen .subtitle {
+            color: #fff;
+            font-size: clamp(14px, 2.5vw, 24px);
+            margin-bottom: 3vh;
+            text-shadow: 0.15vw 0.15vw 0.5vh rgba(0,0,0,0.8);
+            opacity: 0.9;
+        }
+
+        #startBtn {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+            color: white;
+            border: 0.4vw solid #FFD700;
+            padding: 2.5vh 6vw;
+            font-size: clamp(28px, 5vw, 42px);
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.2vw;
+            box-shadow: 0 1vh 3vh rgba(0,0,0,0.6);
+            text-shadow: 0.2vw 0.2vw 0.5vh rgba(0,0,0,0.5);
+            animation: buttonGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes buttonGlow {
+            0%, 100% { box-shadow: 0 1vh 3vh rgba(255,107,53,0.6); }
+            50% { box-shadow: 0 1vh 4vh rgba(255,107,53,1), 0 0 2vh rgba(255,215,0,0.8); }
+        }
+
+        #startBtn:hover {
+            transform: scale(1.1) rotate(-3deg);
+            box-shadow: 0 1.5vh 5vh rgba(255,107,53,1);
+        }
+
+        #startBtn:active {
+            transform: scale(1.05);
+        }
+
+        /* Mobile specific adjustments */
+        @media (max-width: 768px) {
+            #socialLinks {
+                bottom: 0.5vh;
+                left: 0.5vw;
+                gap: 0.3vh;
+            }
+            
+            #socialLinks a {
+                font-size: 10px;
+                padding: 0.2vh 0.5vw;
+            }
+
+            #startScreen, #gameOver {
+                padding: 3vh 5vw;
+            }
+
+            #livesDisplay {
+                gap: 0.5vw;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            #startScreen h1 {
+                font-size: clamp(30px, 7vh, 60px);
+                margin-bottom: 1vh;
+            }
+            
+            #startScreen .subtitle {
+                font-size: clamp(12px, 2vh, 18px);
+                margin-bottom: 2vh;
+            }
+            
+            #startBtn {
+                padding: 1.5vh 5vw;
+                font-size: clamp(20px, 4vh, 32px);
+            }
+
+            #gameOver h1 {
+                font-size: clamp(30px, 6vh, 60px);
+            }
+
+            #scoreDisplay, #livesDisplay {
+                top: 1vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div id="gameOverlay">
+        <div id="scoreDisplay">SCORE: 0</div>
+        <div id="livesDisplay"></div>
+        
+        <div id="socialLinks">
+            <a href="https://www.instagram.com" target="_blank" rel="noopener">📷 Instagram</a>
+            <a href="https://www.linkedin.com" target="_blank" rel="noopener">💼 LinkedIn</a>
+            <a href="https://www.github.com" target="_blank" rel="noopener">💻 GitHub</a>
+            <a href="mailto:iamsanidhya.720@gmail.com">✉️ Email</a>
+        </div>
+        
+        <div id="startScreen">
+            <h1>🍉 FRUIT NINJA 🗡️</h1>
+            <div class="subtitle">Slice fruits, avoid bombs!</div>
+            <button id="startBtn">START GAME</button>
+        </div>
+
+        <div id="gameOver">
+            <h1>GAME OVER!</h1>
+            <p>YOUR SCORE:</p>
+            <span class="finalScore" id="finalScore">0</span>
+            <button id="restartBtn">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+
+        let score = 0;
+        let lives = 3;
+        let gameRunning = false;
+        let fruits = [];
+        let particles = [];
+        let combo = 0;
+        let comboTimer = null;
+        let lastSwooshTime = 0;
+
+        const sounds = {
+            background: new Audio(),
+            fruit1: new Audio(),
+            fruit2: new Audio(),
+            fruit3: new Audio(),
+            fruit4: new Audio(),
+            bomb: new Audio(),
+            swoosh: new Audio(),
+            sad: new Audio()
+        };
+
+        function setupAudio() {
+            try {
+                sounds.background.src = 'background.mp3';
+                sounds.background.loop = true;
+                sounds.background.volume = 0.3;
+            } catch(e) {}
+
+            ['fruit1', 'fruit2', 'fruit3', 'fruit4', 'bomb'].forEach(name => {
+                try {
+                    sounds[name].src = name + '.mp3';
+                    sounds[name].volume = 0.6;
+                } catch(e) {}
+            });
+
+            try {
+                sounds.swoosh.src = 'swoosh.mp3';
+                sounds.swoosh.volume = 0.4;
+            } catch(e) {}
+
+            try {
+                sounds.sad.src = 'sad.mp3';
+                sounds.sad.volume = 0.7;
+            } catch(e) {}
+        }
+
+        setupAudio();
+
+        const fruitConfig = [
+            { type: 'fruit1', color: '#ff6b6b', gradient: ['#ff6b6b', '#ff4757'], sound: sounds.fruit1, points: 1 },
+            { type: 'fruit2', color: '#4ecdc4', gradient: ['#4ecdc4', '#44a3db'], sound: sounds.fruit2, points: 1 },
+            { type: 'fruit3', color: '#ffe66d', gradient: ['#ffe66d', '#ffb347'], sound: sounds.fruit3, points: 1 },
+            { type: 'fruit4', color: '#95e1d3', gradient: ['#95e1d3', '#6ab7a8'], sound: sounds.fruit4, points: 1 },
+            { type: 'bomb', color: '#2d2d2d', gradient: ['#2d2d2d', '#000000'], sound: sounds.bomb, points: -1 }
+        ];
+
+        const images = {};
+
+        function loadImages() {
+            ['fruit1', 'fruit2', 'fruit3', 'fruit4', 'bomb'].forEach(name => {
+                const img = new Image();
+                img.onload = () => { images[name] = img; };
+                img.onerror = () => {};
+                img.src = name + '.png';
+            });
+        }
+
+        loadImages();
+
+        function drawFallbackFruit(x, y, size, config) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (config.type === 'bomb') {
+                const bombGradient = ctx.createRadialGradient(-size/4, -size/4, 0, 0, 0, size);
+                bombGradient.addColorStop(0, '#555555');
+                bombGradient.addColorStop(1, '#1a1a1a');
+                ctx.fillStyle = bombGradient;
+                ctx.beginPath();
+                ctx.arc(0, 0, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#d4a574';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(0, -size);
+                ctx.lineTo(0, -size * 1.4);
+                ctx.stroke();
+                
+                ctx.fillStyle = '#ff4444';
+                ctx.beginPath();
+                ctx.arc(0, -size * 1.5, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.beginPath();
+                ctx.arc(-size/3, -size/3, size/3, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                const gradient = ctx.createRadialGradient(-size/3, -size/3, 0, 0, 0, size);
+                gradient.addColorStop(0, config.gradient[0]);
+                gradient.addColorStop(1, config.gradient[1]);
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(0, 0, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.beginPath();
+                ctx.arc(-size/3, -size/3, size/4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#4CAF50';
+                ctx.beginPath();
+                ctx.ellipse(size/2, -size/1.5, 8, 15, Math.PI / 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        class Fruit {
+            constructor() {
+                const config = fruitConfig[Math.floor(Math.random() * fruitConfig.length)];
+                this.type = config.type;
+                this.config = config;
+                this.x = Math.random() * (canvas.width - 200) + 100;
+                this.y = canvas.height + 50;
+                this.vx = (Math.random() - 0.5) * 10;
+                this.vy = -(Math.random() * 10 + 20);
+                this.gravity = 0.6;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.15;
+                this.size = Math.min(canvas.width, canvas.height) < 768 ? 35 : 50;
+                this.sliced = false;
+                this.scale = 1;
+            }
+
+            update() {
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.rotation += this.rotationSpeed;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.scale(this.scale, this.scale);
+
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 15;
+                ctx.shadowOffsetX = 5;
+                ctx.shadowOffsetY = 5;
+
+                if (images[this.type] && images[this.type].complete) {
+                    ctx.drawImage(images[this.type], -this.size, -this.size, this.size * 2, this.size * 2);
+                } else {
+                    drawFallbackFruit(0, 0, this.size, this.config);
+                }
+
+                ctx.restore();
+            }
+
+            isOffScreen() {
+                return this.y > canvas.height + 100;
+            }
+
+            contains(x, y) {
+                const dx = x - this.x;
+                const dy = y - this.y;
+                return Math.sqrt(dx * dx + dy * dy) < this.size;
+            }
+
+            slice() {
+                if (this.sliced) return;
+                this.sliced = true;
+
+                try {
+                    this.config.sound.currentTime = 0;
+                    this.config.sound.play().catch(e => {});
+                } catch(e) {}
+
+                if (this.type === 'bomb') {
+                    lives = 0;
+                    createExplosion(this.x, this.y, '#ff4444', 60);
+                    canvas.style.transform = 'translate(10px, 10px)';
+                    setTimeout(() => canvas.style.transform = 'translate(-10px, -10px)', 50);
+                    setTimeout(() => canvas.style.transform = 'translate(0, 0)', 100);
+                } else {
+                    score += this.config.points;
+                    combo++;
+                    clearTimeout(comboTimer);
+                    comboTimer = setTimeout(() => combo = 0, 1000);
+                    
+                    if (combo > 1) {
+                        showCombo(combo);
+                        score += combo - 1;
+                    }
+                    
+                    createParticles(this.x, this.y, this.config.color, 30);
+                    createSlicedFruit(this.x, this.y, this.size, this.config);
+                }
+
+                updateUI();
+            }
+        }
+
+        function createSlicedFruit(x, y, size, config) {
+            for (let i = 0; i < 2; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (i === 0 ? -5 : 5) + (Math.random() - 0.5) * 2,
+                    vy: -8 + Math.random() * 4,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 0.3,
+                    life: 2,
+                    color: config.color,
+                    size: size,
+                    type: 'half',
+                    config: config
+                });
+            }
+        }
+
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 15,
+                    vy: (Math.random() - 0.5) * 15,
+                    life: 1,
+                    color: color,
+                    size: Math.random() * 10 + 5,
+                    type: 'juice'
+                });
+            }
+        }
+
+        function createExplosion(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 25,
+                    vy: (Math.random() - 0.5) * 25,
+                    life: 1,
+                    color: Math.random() > 0.5 ? '#ff4444' : '#ff9900',
+                    size: Math.random() * 15 + 8,
+                    type: 'explosion'
+                });
+            }
+        }
+
+        function showCombo(comboCount) {
+            const comboDiv = document.createElement('div');
+            comboDiv.id = 'comboDisplay';
+            comboDiv.textContent = `${comboCount}X COMBO!`;
+            document.getElementById('gameOverlay').appendChild(comboDiv);
+            setTimeout(() => comboDiv.remove(), 1000);
+        }
+
+        function spawnFruit() {
+            if (!gameRunning) return;
+            
+            const numFruits = Math.random() > 0.7 ? 2 : 1;
+            for (let i = 0; i < numFruits; i++) {
+                setTimeout(() => {
+                    if (gameRunning) fruits.push(new Fruit());
+                }, i * 200);
+            }
+            
+            setTimeout(spawnFruit, Math.random() * 900 + 700);
+        }
+
+        function updateUI() {
+            document.getElementById('scoreDisplay').textContent = 'SCORE: ' + score;
+            const livesDisplay = document.getElementById('livesDisplay');
+            livesDisplay.innerHTML = '';
+            for (let i = 0; i < lives; i++) {
+                livesDisplay.innerHTML += '<span class="heart">❤️</span>';
+            }
+
+            if (lives <= 0) {
+                endGame();
+            }
+        }
+
+        function startGame() {
+            score = 0;
+            lives = 3;
+            fruits = [];
+            particles = [];
+            combo = 0;
+            gameRunning = true;
+            
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            
+            try {
+                sounds.background.play().catch(e => {});
+            } catch(e) {}
+            
+            updateUI();
+            spawnFruit();
+        }
+
+        function endGame() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+            
+            try {
+                sounds.background.pause();
+                sounds.background.currentTime = 0;
+                sounds.sad.currentTime = 0;
+                sounds.sad.play().catch(e => {});
+            } catch(e) {}
+        }
+
+        class SlashTrail {
+            constructor(x, y) {
+                this.points = [{x, y, life: 1}];
+                this.maxPoints = 15;
+            }
+
+            add(x, y) {
+                this.points.push({x, y, life: 1});
+                if (this.points.length > this.maxPoints) {
+                    this.points.shift();
+                }
+            }
+
+            update() {
+                this.points = this.points.filter(p => {
+                    p.life -= 0.08;
+                    return p.life > 0;
+                });
+            }
+
+            draw() {
+                if (this.points.length < 2) return;
+
+                for (let i = 1; i < this.points.length; i++) {
+                    const p1 = this.points[i - 1];
+                    const p2 = this.points[i];
+                    const progress = i / this.points.length;
+                    
+                    ctx.save();
+                    ctx.globalAlpha = p2.life * progress;
+                    
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.lineWidth = 12 * progress;
+                    ctx.lineCap = 'round';
+                    ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+                    ctx.shadowBlur = 20;
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                    
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                    ctx.lineWidth = 5 * progress;
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                    
+                    ctx.restore();
+                }
+            }
+        }
+
+        let slashTrail = null;
+        let isSlicing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        function playSwoosh() {
+            const now = Date.now();
+            if (now - lastSwooshTime > 150) {
+                try {
+                    sounds.swoosh.currentTime = 0;
+                    sounds.swoosh.play().catch(e => {});
+                } catch(e) {}
+                lastSwooshTime = now;
+            }
+        }
+
+        function handleStart(x, y) {
+            isSlicing = true;
+            lastX = x;
+            lastY = y;
+            slashTrail = new SlashTrail(x, y);
+            playSwoosh();
+        }
+
+        function handleMove(x, y) {
+            if (!gameRunning) return;
+            
+            if (isSlicing && slashTrail) {
+                const dx = x - lastX;
+                const dy = y - lastY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > 10) {
+                    playSwoosh();
+                }
+                
+                slashTrail.add(x, y);
+                
+                fruits.forEach(fruit => {
+                    if (!fruit.sliced && fruit.contains(x, y)) {
+                        fruit.slice();
+                    }
+                });
+            }
+            
+            lastX = x;
+            lastY = y;
+        }
+
+        function handleEnd() {
+            isSlicing = false;
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            handleStart(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            e.preventDefault();
+            handleMove(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            e.preventDefault();
+            handleEnd();
+        });
+
+        canvas.addEventListener('mouseleave', (e) => {
+            e.preventDefault();
+            handleEnd();
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            handleStart(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            handleMove(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            handleEnd();
+        }, { passive: false });
+
+        canvas.addEventListener('touchcancel', (e) => {
+            e.preventDefault();
+            handleEnd();
+        }, { passive: false });
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+
+        let lastFrameTime = 0;
+        const targetFPS = 60;
+        const frameDelay = 1000 / targetFPS;
+
+        function gameLoop(currentTime) {
+            requestAnimationFrame(gameLoop);
+            
+            const deltaTime = currentTime - lastFrameTime;
+            if (deltaTime < frameDelay) return;
+            
+            lastFrameTime = currentTime - (deltaTime % frameDelay);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (slashTrail) {
+                slashTrail.update();
+                slashTrail.draw();
+                if (slashTrail.points.length === 0) {
+                    slashTrail = null;
+                }
+            }
+
+            fruits = fruits.filter(fruit => {
+                if (fruit.isOffScreen()) {
+                    if (!fruit.sliced && fruit.type !== 'bomb') {
+                        lives--;
+                        updateUI();
+                    }
+                    return false;
+                }
+                fruit.update();
+                fruit.draw();
+                return true;
+            });
+
+            particles = particles.filter(particle => {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vy += 0.4;
+                particle.life -= 0.015;
+
+                if (particle.rotation !== undefined) {
+                    particle.rotation += particle.rotationSpeed;
+                }
+
+                if (particle.life > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = particle.life;
+                    
+                    if (particle.type === 'half') {
+                        ctx.translate(particle.x, particle.y);
+                        ctx.rotate(particle.rotation);
+                        drawFallbackFruit(0, 0, particle.size * 0.7, particle.config);
+                    } else {
+                        ctx.fillStyle = particle.color;
+                        ctx.shadowColor = particle.color;
+                        ctx.shadowBlur = 10;
+                        ctx.beginPath();
+                        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    
+                    ctx.restore();
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        document.body.addEventListener('touchmove', (e) => {
+            if (e.target === canvas) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        window.addEventListener('orientationchange', () => {
+            setTimeout(resizeCanvas, 100);
+        });
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
